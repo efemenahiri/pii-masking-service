@@ -1,0 +1,11 @@
+{
+  "name": "pii-masking-service",
+  "version": "1.0.0",
+  "description": "Service 1 (AI-1): PII masking wall for a compliance review app",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=18" }
+}

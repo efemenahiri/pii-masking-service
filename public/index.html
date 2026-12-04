@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PII Privacy Wall</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 1100px; margin: 0 auto; padding: 24px 16px; color: #1c2430; background: #f6f7f9; }
+  textarea, pre { box-sizing: border-box; width: 100%; background: #fff; border: 1px solid #ccd2da; border-radius: 8px; padding: 12px; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 140px; font-size: 14px; }
+  button { font: inherit; padding: 8px 16px; border: 0; border-radius: 6px; background: #1f4fd1; color: #fff; cursor: pointer; margin-right: 8px; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  mark { background: #ffe58a; border-radius: 3px; padding: 0 2px; }
+  #error { color: #b42318; }
+</style>
+</head>
+<body>
+  <h1>PII Privacy Wall</h1>
+  <p>Upload a .txt file or paste text. Only the masked version is sent to the AI provider.</p>
+  <p><input type="file" id="file" accept=".txt"></p>
+  <textarea id="input" rows="9"></textarea>
+  <p><button id="analyze">Analyze Document</button><button id="sample">Load sample</button><span id="error"></span></p>
+  <div class="cols">
+    <section><h2>What the AI sees</h2><pre id="masked"></pre></section>
+    <section><h2>What the officer sees</h2><pre id="officer"></pre></section>
+  </div>
+  <h2>Outbound payload (dev only)</h2>
+  <pre id="payload"></pre>
+<script type="module">
+  import { render } from '/rehydrate.js';
+  const $ = (id) => document.getElementById(id);
+  $('sample').onclick = async () => { $('input').value = await (await fetch('/sample.txt')).text(); };
+  $('file').onchange = async (e) => { if (e.target.files[0]) $('input').value = await e.target.files[0].text(); };
+  $('analyze').onclick = async () => {
+    $('error').textContent = '';
+    for (const id of ['masked', 'officer', 'payload']) $(id).textContent = '';
+    const res = await fetch('/api/analyze', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: $('input').value }) });
+    const data = await res.json();
+    if (!res.ok) { $('error').textContent = data.error; return; }
+    render($('masked'), data.masked, data.mapping, false);
+    render($('officer'), data.masked, data.mapping, true);
+    const log = await fetch('/dev/payloads');
+    if (log.ok) $('payload').textContent = (await log.json()).at(-1)?.body ?? 'Not recorded when a real provider is configured.';
+  };
+</script>
+</body>
+</html>
